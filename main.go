@@ -32,20 +32,24 @@ func printUsage() {
 	fmt.Println()
 	fmt.Println("Options (fetch):")
 	fmt.Println("  --limit=N             Max listings to fetch (default 1000)")
+	fmt.Println("  --category=STRING     Filter by category (e.g., outerwear, footwear)")
 	fmt.Println()
 	fmt.Println("Options (brands):")
 	fmt.Println("  --period=N            Days to look back (default 7)")
 	fmt.Println("  --limit=N             Number of brands to show (default 15)")
+	fmt.Println("  --category=STRING     Filter by category")
+	fmt.Println("  --search=STRING       Filter brands by name")
 }
 
 func handleFetch() {
 	fs := flag.NewFlagSet("fetch", flag.ExitOnError)
 	limit := fs.Int("limit", DefaultLimit, "max listings to fetch")
+	category := fs.String("category", "", "filter by category")
 	fs.Parse(os.Args[2:])
 
 	fmt.Printf("Fetching up to %d sold listings from Grailed...\n", *limit)
 
-	listings, err := FetchSoldListings(*limit)
+	listings, err := FetchSoldListings(*limit, *category)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error fetching: %v\n", err)
 		os.Exit(1)
@@ -73,6 +77,8 @@ func handleBrands() {
 	fs := flag.NewFlagSet("brands", flag.ExitOnError)
 	period := fs.Int("period", DefaultPeriod, "days to look back")
 	limit := fs.Int("limit", DefaultTopN, "number of brands to show")
+	category := fs.String("category", "", "filter by category")
+	search := fs.String("search", "", "filter brands by name")
 	fs.Parse(os.Args[2:])
 
 	store, err := NewStore(DBPath)
@@ -82,7 +88,7 @@ func handleBrands() {
 	}
 	defer store.Close()
 
-	stats, err := store.TopBrands(*period, *limit)
+	stats, err := store.TopBrands(*period, *limit, *category, *search)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error querying: %v\n", err)
 		os.Exit(1)

@@ -10,7 +10,7 @@ import (
 )
 
 // FetchSoldListings fetches sold listings from Algolia, up to maxItems.
-func FetchSoldListings(maxItems int) ([]Listing, error) {
+func FetchSoldListings(maxItems int, category string) ([]Listing, error) {
 	client := &http.Client{Timeout: 30 * time.Second}
 	var allListings []Listing
 	page := 0
@@ -21,6 +21,9 @@ func FetchSoldListings(maxItems int) ([]Listing, error) {
 			"query":       "",
 			"hitsPerPage": perPage,
 			"page":        page,
+		}
+		if category != "" {
+			body["filters"] = "category:" + category
 		}
 		jsonBody, err := json.Marshal(body)
 		if err != nil {
