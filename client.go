@@ -18,7 +18,6 @@ func FetchSoldListings(maxItems int) ([]Listing, error) {
 	for len(allListings) < maxItems {
 		body := map[string]interface{}{
 			"query":       "",
-			"filters":     "sold:true",
 			"hitsPerPage": perPage,
 			"page":        page,
 		}
@@ -79,7 +78,11 @@ func parseHit(hit map[string]interface{}) Listing {
 	}
 	if v, ok := hit["designers"].([]interface{}); ok {
 		for _, d := range v {
-			if s, ok := d.(string); ok {
+			if obj, ok := d.(map[string]interface{}); ok {
+				if name, ok := obj["name"].(string); ok {
+					l.Designers = append(l.Designers, name)
+				}
+			} else if s, ok := d.(string); ok {
 				l.Designers = append(l.Designers, s)
 			}
 		}
@@ -103,9 +106,15 @@ func parseHit(hit map[string]interface{}) Listing {
 	}
 	if v, ok := hit["seller_username"].(string); ok {
 		l.Seller = v
+	} else if user, ok := hit["user"].(map[string]interface{}); ok {
+		if v, ok := user["username"].(string); ok {
+			l.Seller = v
+		}
 	}
 	if v, ok := hit["listing_url"].(string); ok {
 		l.URL = v
+	} else if id, ok := hit["objectID"].(string); ok {
+		l.URL = "https://www.grailed.com/listings/" + id
 	}
 	return l
 }
