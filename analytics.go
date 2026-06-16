@@ -45,7 +45,7 @@ func (s *Store) TopBrands(periodDays, limit int) ([]BrandStat, error) {
 				brandMap[b] = &BrandStat{Name: b}
 			}
 			brandMap[b].SoldCount++
-			brandMap[b].TotalRevenue += soldPrice
+			brandMap[b].TotalRevenue += soldPrice / float64(len(brands))
 		}
 	}
 
