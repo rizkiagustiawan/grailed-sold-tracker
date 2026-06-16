@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 )
@@ -35,17 +36,39 @@ func FetchSoldListings(maxItems int) ([]Listing, error) {
 		req.Header.Set("X-Algolia-API-Key", AlgoliaSearchKey)
 		req.Header.Set("Content-Type", "application/json")
 
-		resp, err := client.Do(req)
-		if err != nil {
-			return nil, fmt.Errorf("algolia request: %w", err)
-		}
-
 		var algoliaResp AlgoliaResponse
-		if err := json.NewDecoder(resp.Body).Decode(&algoliaResp); err != nil {
+		maxRetries := 3
+		for attempt := 0; attempt < maxRetries; attempt++ {
+			resp, err := client.Do(req)
+			if err != nil {
+				if attempt < maxRetries-1 {
+					time.Sleep(time.Duration(1<<uint(attempt)) * time.Second)
+					continue
+				}
+				return nil, fmt.Errorf("algolia request after %d attempts: %w", maxRetries, err)
+			}
+
+			if resp.StatusCode != http.StatusOK {
+				body, _ := io.ReadAll(resp.Body)
+				resp.Body.Close()
+				if attempt < maxRetries-1 {
+					time.Sleep(time.Duration(1<<uint(attempt)) * time.Second)
+					continue
+				}
+				return nil, fmt.Errorf("algolia returned status %d: %s", resp.StatusCode, string(body))
+			}
+
+			if err := json.NewDecoder(resp.Body).Decode(&algoliaResp); err != nil {
+				resp.Body.Close()
+				if attempt < maxRetries-1 {
+					time.Sleep(time.Duration(1<<uint(attempt)) * time.Second)
+					continue
+				}
+				return nil, fmt.Errorf("decode response after %d attempts: %w", maxRetries, err)
+			}
 			resp.Body.Close()
-			return nil, fmt.Errorf("decode response: %w", err)
+			break
 		}
-		resp.Body.Close()
 
 		for _, hit := range algoliaResp.Hits {
 			listing := parseHit(hit)
