@@ -10,3 +10,12 @@ const (
 	DefaultTopN      = 15
 	DBPath           = "grailed.db"
 )
+
+var Categories = []string{
+	"tops",
+	"bottoms",
+	"outerwear",
+	"footwear",
+	"accessories",
+	"tailoring",
+}
